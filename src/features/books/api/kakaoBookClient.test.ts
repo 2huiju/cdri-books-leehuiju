@@ -77,6 +77,7 @@ describe("searchKakaoBooks", () => {
   });
 
   it("환경 변수에 키가 없으면 호출하지 않고 500 오류를 던진다", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
     vi.stubEnv("KAKAO_REST_API_KEY", "");
 
     await expect(searchKakaoBooks({ query: "a" }, 1)).rejects.toMatchObject({ status: 500 });
@@ -88,6 +89,7 @@ describe("searchKakaoBooks", () => {
     [400, 400],
     [503, 502],
   ])("카카오 응답 %i는 %i 오류로 바꾼다", async (kakaoStatus, expected) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
     server.use(
       http.get(KAKAO_URL, () =>
         HttpResponse.json({ errorType: "Error", message: "kakao error" }, { status: kakaoStatus }),

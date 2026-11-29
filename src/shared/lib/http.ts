@@ -9,9 +9,9 @@ export class ApiError extends Error {
     this.status = status;
   }
 
-  /** 다시 시도해도 결과가 같은 요청 오류 여부 */
-  get isClientError() {
-    return this.status >= 400 && this.status < 500 && this.status !== 429;
+  /** 잠시 뒤 다시 보내면 성공할 수 있는 오류(호출 한도 초과, 상위 서버 장애) 여부 */
+  get isRetryable() {
+    return this.status === 429 || this.status >= 502;
   }
 }
 

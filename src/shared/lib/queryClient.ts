@@ -13,7 +13,7 @@ export function createQueryClient() {
         gcTime: 10 * 60 * 1000,
         refetchOnWindowFocus: false,
         retry: (failureCount, error) => {
-          if (error instanceof ApiError && error.isClientError) return false;
+          if (error instanceof ApiError && !error.isRetryable) return false;
           return failureCount < MAX_RETRY;
         },
       },
