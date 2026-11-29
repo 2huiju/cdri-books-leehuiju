@@ -13,7 +13,7 @@ const SIZE = {
   lg: { box: "h-[280px] w-[210px]", width: 210, height: 280, sizes: "210px" },
 } as const;
 
-export function BookCover({ book, size, priority = false, className, children }: BookCoverProps) {
+export function BookCover({ book, size, eager = false, className, children }: BookCoverProps) {
   const { box, width, height, sizes } = SIZE[size];
   const [largeFailed, setLargeFailed] = useState(false);
 
@@ -30,7 +30,7 @@ export function BookCover({ book, size, priority = false, className, children }:
           width={width}
           height={height}
           sizes={sizes}
-          priority={priority}
+          loading={eager ? "eager" : "lazy"}
           // 허용 목록 밖 호스트의 표지가 내려와도 화면이 깨지지 않도록 원본 주소로 표시
           unoptimized={!isOptimizableThumbnail(src)}
           onError={useLarge ? () => setLargeFailed(true) : undefined}

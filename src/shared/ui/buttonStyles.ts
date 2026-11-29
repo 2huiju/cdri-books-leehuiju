@@ -2,7 +2,7 @@ import { cn } from "@/shared/lib/cn";
 import type { ButtonSize, ButtonStyleOptions, ButtonVariant } from "@/shared/types/ui";
 
 const BASE =
-  "focus-ring inline-flex shrink-0 items-center justify-center rounded-lg whitespace-nowrap transition-colors duration-150 select-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50";
+  "focus-ring inline-flex shrink-0 items-center justify-center rounded-lg whitespace-nowrap transition-colors duration-150 select-none disabled:opacity-50";
 
 const VARIANT: Record<ButtonVariant, string> = {
   primary:
@@ -16,7 +16,6 @@ const VARIANT: Record<ButtonVariant, string> = {
 const SIZE: Record<ButtonSize, string> = {
   lg: "h-12 gap-[5px] px-5 text-caption",
   md: "h-9 gap-1 px-2.5 text-body2",
-  sm: "h-[35px] gap-1 px-[9px] text-body2",
 };
 
 export function buttonStyles({

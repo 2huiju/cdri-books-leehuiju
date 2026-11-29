@@ -101,8 +101,3 @@ export function createKakaoResponse(page: number, size = 10): KakaoBookSearchRes
     documents,
   };
 }
-
-export const emptyKakaoResponse: KakaoBookSearchResponse = {
-  meta: { total_count: 0, pageable_count: 0, is_end: true },
-  documents: [],
-};

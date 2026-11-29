@@ -1,14 +1,11 @@
 import { ApiError } from "@/shared/lib/http";
 
 import { MAX_PAGE } from "../constants/search";
-import type { BookSearchParams } from "../types/book";
+import type { ParsedSearchRequest } from "../types/book";
 import { isSearchTarget } from "../utils/searchTarget";
 
 /** /api/books 쿼리스트링 검증. 통과하지 못하면 400 ApiError */
-export function parseSearchRequest(searchParams: URLSearchParams): {
-  params: BookSearchParams;
-  page: number;
-} {
+export function parseSearchRequest(searchParams: URLSearchParams): ParsedSearchRequest {
   const query = searchParams.get("query")?.trim() ?? "";
   if (!query) throw new ApiError(400, "검색어를 입력해 주세요.");
 

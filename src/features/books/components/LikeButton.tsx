@@ -17,7 +17,8 @@ export function LikeButton({ book, size = 16, className }: LikeButtonProps) {
       aria-pressed={isWished}
       onClick={() => toggle(book)}
       className={cn(
-        "group/like transition-transform duration-150 hover:scale-110 active:scale-95",
+        // 아이콘은 16px이지만 누르는 영역은 표지 안쪽으로 넓혀 손가락으로도 누르기 쉽게 함
+        "transition-transform duration-150 before:absolute before:-inset-2 hover:scale-110 active:scale-95",
         className,
       )}
     >

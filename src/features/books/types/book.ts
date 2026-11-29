@@ -23,6 +23,11 @@ export interface BookSearchParams {
   target?: SearchTarget;
 }
 
+export interface ParsedSearchRequest {
+  params: BookSearchParams;
+  page: number;
+}
+
 export interface BookSearchPage {
   books: Book[];
   totalCount: number;

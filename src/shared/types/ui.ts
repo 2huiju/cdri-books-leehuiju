@@ -1,7 +1,7 @@
 import type { ComponentProps, ReactNode, SVGProps } from "react";
 
 export type ButtonVariant = "primary" | "secondary" | "outline";
-export type ButtonSize = "lg" | "md" | "sm";
+export type ButtonSize = "lg" | "md";
 
 export interface ButtonStyleOptions {
   variant?: ButtonVariant;
@@ -27,7 +27,6 @@ export interface IconProps extends Omit<SVGProps<SVGSVGElement>, "width" | "heig
 
 export interface EmptyStateProps {
   message: string;
-  className?: string;
   children?: ReactNode;
 }
 
@@ -44,6 +43,11 @@ export interface SelectProps<Value extends string> {
   label: string;
   className?: string;
 }
+
+export type PersistedStores = Record<
+  string,
+  { persist: { rehydrate: () => Promise<void> | void } }
+>;
 
 export interface SkeletonProps {
   className?: string;

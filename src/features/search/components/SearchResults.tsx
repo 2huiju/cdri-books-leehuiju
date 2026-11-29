@@ -3,10 +3,19 @@
 import { BookList, BookListSkeleton, ResultCount, useBookSearch } from "@/features/books";
 import { Button, EmptyState, InfiniteScrollTrigger } from "@/shared/ui";
 
-import type { SearchResultsProps } from "../types/components";
+import type { SearchResultsEmptyProps, SearchResultsProps } from "../types/components";
 
 const COUNT_LABEL = "도서 검색 결과";
 const EMPTY_MESSAGE = "검색된 결과가 없습니다.";
+
+function SearchResultsEmpty({ message, children }: SearchResultsEmptyProps) {
+  return (
+    <>
+      <ResultCount label={COUNT_LABEL} count={0} />
+      <EmptyState message={message}>{children}</EmptyState>
+    </>
+  );
+}
 
 export function SearchResults({ params }: SearchResultsProps) {
   const {
@@ -21,21 +30,14 @@ export function SearchResults({ params }: SearchResultsProps) {
     refetch,
   } = useBookSearch(params);
 
-  const hasQuery = params.query.length > 0;
-
-  if (!hasQuery) {
-    return (
-      <>
-        <ResultCount label={COUNT_LABEL} count={0} />
-        <EmptyState message={EMPTY_MESSAGE} className="mt-16 sm:mt-[120px]" />
-      </>
-    );
+  if (params.query.length === 0) {
+    return <SearchResultsEmpty message={EMPTY_MESSAGE} />;
   }
 
   if (isPending) {
     return (
       <div role="status" aria-label="도서 검색 중">
-        <ResultCount label={COUNT_LABEL} count={0} />
+        <ResultCount label={COUNT_LABEL} count={null} />
         <div className="mt-9">
           <BookListSkeleton />
         </div>
@@ -45,26 +47,18 @@ export function SearchResults({ params }: SearchResultsProps) {
 
   if (isError && !data) {
     return (
-      <>
-        <ResultCount label={COUNT_LABEL} count={0} />
-        <EmptyState message={error.message} className="mt-16 sm:mt-[120px]">
-          <Button variant="secondary" onClick={() => refetch()}>
-            다시 시도
-          </Button>
-        </EmptyState>
-      </>
+      <SearchResultsEmpty message={error.message}>
+        <Button variant="secondary" onClick={() => refetch()}>
+          다시 시도
+        </Button>
+      </SearchResultsEmpty>
     );
   }
 
   const { books, totalCount } = data;
 
   if (books.length === 0) {
-    return (
-      <>
-        <ResultCount label={COUNT_LABEL} count={0} />
-        <EmptyState message={EMPTY_MESSAGE} className="mt-16 sm:mt-[120px]" />
-      </>
-    );
+    return <SearchResultsEmpty message={EMPTY_MESSAGE} />;
   }
 
   return (
