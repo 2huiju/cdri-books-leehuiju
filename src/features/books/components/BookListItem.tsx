@@ -1,0 +1,132 @@
+"use client";
+
+import { memo, useEffect, useId, useRef, useState } from "react";
+
+import { cn } from "@/shared/lib/cn";
+import { Button, ChevronDownIcon, LinkButton } from "@/shared/ui";
+
+import type { BookListItemProps, BookPartProps } from "../types/components";
+import { formatPrice, getDisplayPrice } from "../utils/price";
+import { BookCover } from "./BookCover";
+import { BookPrice } from "./BookPrice";
+import { LikeButton } from "./LikeButton";
+
+function BuyLink({ book, className }: BookPartProps) {
+  return (
+    <LinkButton
+      href={book.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={`${book.title} 구매하기 (새 탭)`}
+      className={className}
+    >
+      구매하기
+    </LinkButton>
+  );
+}
+
+function BookHeading({ book, className }: BookPartProps) {
+  return (
+    <div
+      className={cn(
+        "flex min-w-0 flex-col gap-0.5 md:flex-row md:items-center md:gap-4",
+        className,
+      )}
+    >
+      <h3 className="truncate text-title3 text-text-primary">{book.title}</h3>
+      {book.authors.length > 0 && (
+        <p className="shrink-0 truncate text-body2 text-text-subtitle md:max-w-[40%]">
+          {book.authors.join(", ")}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function BookListItemComponent({ book, priority = false }: BookListItemProps) {
+  const detailId = useId();
+  const [expanded, setExpanded] = useState(false);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const restoreFocusRef = useRef(false);
+
+  // 접힘·펼침 레이아웃이 달라 토글 버튼이 새로 마운트되므로 키보드 포커스를 이어 줌
+  useEffect(() => {
+    if (!restoreFocusRef.current) return;
+    restoreFocusRef.current = false;
+    toggleRef.current?.focus({ preventScroll: true });
+  }, [expanded]);
+
+  const toggle = (
+    <Button
+      ref={toggleRef}
+      variant="secondary"
+      aria-expanded={expanded}
+      aria-controls={expanded ? detailId : undefined}
+      onClick={() => {
+        restoreFocusRef.current = true;
+        setExpanded((prev) => !prev);
+      }}
+      className="w-[115px] px-0"
+    >
+      상세보기
+      <ChevronDownIcon
+        className={cn("text-icon transition-transform duration-200", expanded && "rotate-180")}
+      />
+    </Button>
+  );
+
+  if (!expanded) {
+    return (
+      <li className="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-3 border-b border-divider px-1 py-4 transition-colors duration-150 hover:bg-light-gray/40 md:flex md:h-[100px] md:gap-0 md:py-0 md:pr-4 md:pl-12">
+        <BookCover book={book} size="sm" priority={priority}>
+          <LikeButton book={book} size={16} className="absolute top-0 right-0" />
+        </BookCover>
+
+        <div className="flex min-w-0 flex-col gap-1 md:ml-12 md:flex-1 md:flex-row md:items-center md:gap-0">
+          <BookHeading book={book} className="md:flex-1" />
+          <p className="text-title3 text-text-primary md:ml-6 md:shrink-0 md:text-right">
+            {formatPrice(getDisplayPrice(book))}
+          </p>
+        </div>
+
+        <div className="col-span-2 flex gap-2 md:ml-14 md:shrink-0 [&>*]:max-md:flex-1">
+          <BuyLink book={book} className="w-[115px] px-0" />
+          {toggle}
+        </div>
+      </li>
+    );
+  }
+
+  return (
+    <li
+      id={detailId}
+      className="relative flex animate-fade-in flex-col gap-6 border-b border-divider px-1 pt-6 pb-10 md:flex-row md:pr-4 md:pl-[54px]"
+    >
+      {/* 좁은 화면에서는 표지 위 한 줄, 넓은 화면에서는 시안대로 우측 상단 */}
+      <div className="order-first self-end md:absolute md:top-[26px] md:right-4">{toggle}</div>
+
+      <BookCover book={book} size="lg" priority={priority} className="mx-auto md:mx-0">
+        <LikeButton book={book} size={24} className="absolute top-2 right-2" />
+      </BookCover>
+
+      <div className="min-w-0 md:mt-5 md:ml-8 md:w-[360px] md:shrink-0">
+        <BookHeading book={book} />
+        {book.contents && (
+          <>
+            <h4 className="mt-4 text-body2 leading-[26px] font-bold text-text-primary">책 소개</h4>
+            <p className="mt-3 text-small break-words whitespace-pre-line text-text-primary">
+              {book.contents}
+            </p>
+          </>
+        )}
+      </div>
+
+      <div className="flex flex-col md:ml-auto md:items-end md:justify-end">
+        <BookPrice book={book} />
+        <BuyLink book={book} className="mt-7 w-full md:w-60" />
+      </div>
+    </li>
+  );
+}
+
+export const BookListItem = memo(BookListItemComponent);
