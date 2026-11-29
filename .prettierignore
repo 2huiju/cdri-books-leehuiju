@@ -1,0 +1,8 @@
+.next
+.yarn
+node_modules
+coverage
+playwright-report
+test-results
+yarn.lock
+next-env.d.ts
