@@ -14,8 +14,8 @@ import { server } from "./mocks/server";
 vi.mock("next/navigation", () => import("./mocks/navigation"));
 
 vi.mock("next/image", () => ({
-  default: ({ src, alt, width, height, className }: ComponentProps<"img">) =>
-    createElement("img", { src, alt, width, height, className }),
+  default: ({ src, alt, width, height, className, onError }: ComponentProps<"img">) =>
+    createElement("img", { src, alt, width, height, className, onError }),
 }));
 
 vi.mock("next/link", () => ({
