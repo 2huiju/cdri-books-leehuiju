@@ -23,7 +23,7 @@ export function WishlistSection() {
       </h2>
 
       <div className="mt-3">
-        <ResultCount label="찜한 책" count={books.length} />
+        <ResultCount label="찜한 책" count={hasHydrated ? books.length : null} />
       </div>
 
       {!hasHydrated ? (
@@ -31,11 +31,13 @@ export function WishlistSection() {
           <BookListSkeleton count={3} />
         </div>
       ) : books.length === 0 ? (
-        <EmptyState message="찜한 책이 없습니다." className="mt-16 sm:mt-[120px]" />
+        <EmptyState message="찜한 책이 없습니다." />
       ) : (
         <>
           <BookList books={books.slice(0, visibleCount)} className="mt-9" />
           <InfiniteScrollTrigger
+            // 한 묶음을 더 보여 준 뒤에도 끝이 화면 안이면 다시 감지하도록 묶음마다 새로 관찰
+            key={visibleCount}
             hasMore={visibleCount < books.length}
             isLoading={false}
             onLoadMore={() => setVisibleCount((count) => count + PAGE_SIZE)}

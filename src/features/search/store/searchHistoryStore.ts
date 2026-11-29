@@ -20,6 +20,10 @@ export const useSearchHistoryStore = create<SearchHistoryStore>()(
       version: 1,
       storage: createPersistStorage<SearchHistoryState>(),
       partialize: ({ keywords }) => ({ keywords }),
+      merge: (persisted, current) => {
+        const keywords = (persisted as Partial<SearchHistoryState> | undefined)?.keywords;
+        return { ...current, keywords: Array.isArray(keywords) ? keywords : [] };
+      },
       skipHydration: true,
     },
   ),

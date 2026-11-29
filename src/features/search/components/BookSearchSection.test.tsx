@@ -212,6 +212,43 @@ describe("검색 기록", () => {
     expect(screen.queryByRole("listbox", { name: "최근 검색어" })).not.toBeInTheDocument();
   });
 
+  it("기록 위에 마우스를 올려 둔 채 Enter를 눌러도 입력한 검색어로 검색한다", async () => {
+    useSearchHistoryStore.setState({ keywords: ["노르웨이 숲", "무라카미 하루키"] });
+    const { user } = renderWithProviders(<BookSearchSection />);
+
+    await user.type(getSearchInput(), "하루키");
+    await user.hover(screen.getByRole("option", { name: /노르웨이 숲/ }));
+    await user.keyboard("{Enter}");
+
+    expect(getMockUrl().searchParams.get("query")).toBe("하루키");
+  });
+
+  it("마지막 기록을 X로 지운 뒤 Enter를 눌러도 입력한 검색어로 검색한다", async () => {
+    useSearchHistoryStore.setState({ keywords: ["노르웨이 숲", "무라카미 하루키"] });
+    const { user } = renderWithProviders(<BookSearchSection />);
+
+    await user.type(getSearchInput(), "하루키");
+    await user.keyboard("{ArrowUp}");
+    await user.click(screen.getByRole("button", { name: "검색 기록 무라카미 하루키 삭제" }));
+    await user.keyboard("{Enter}");
+
+    expect(getMockUrl().searchParams.get("query")).toBe("하루키");
+    expect(getSearchInput()).not.toHaveAttribute("aria-activedescendant");
+  });
+
+  it("Tab으로 검색창을 벗어나면 목록이 닫힌다", async () => {
+    useSearchHistoryStore.setState({ keywords: ["노르웨이 숲"] });
+    const { user } = renderWithProviders(<BookSearchSection />);
+
+    await user.click(getSearchInput());
+    expect(screen.getByRole("listbox", { name: "최근 검색어" })).toBeInTheDocument();
+
+    await user.tab();
+
+    expect(screen.queryByRole("listbox", { name: "최근 검색어" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "상세검색" })).toHaveFocus();
+  });
+
   it("기록이 없으면 목록을 띄우지 않는다", async () => {
     const { user } = renderWithProviders(<BookSearchSection />);
 
@@ -279,6 +316,28 @@ describe("상세 검색", () => {
     await user.click(screen.getByRole("button", { name: "상세검색" }));
     expect(screen.getByRole("combobox", { name: "검색 조건" })).toHaveTextContent("제목");
     expect(screen.getByPlaceholderText("검색어 입력")).toHaveValue("");
+  });
+
+  it("전체 검색창에 입력만 해 둔 글자도 상세 검색을 하면 비운다", async () => {
+    const { user } = renderWithProviders(<BookSearchSection />);
+    await user.type(getSearchInput(), "입력만 한 글자");
+
+    await user.click(screen.getByRole("button", { name: "상세검색" }));
+    await user.type(screen.getByPlaceholderText("검색어 입력"), "민음사");
+    await user.click(screen.getByRole("button", { name: "검색하기" }));
+
+    expect(getMockUrl().searchParams.get("target")).toBe("title");
+    expect(getSearchInput()).toHaveValue("");
+  });
+
+  it("상세검색 버튼을 다시 누르면 팝업이 닫힌다", async () => {
+    const { user } = renderWithProviders(<BookSearchSection />);
+    const trigger = screen.getByRole("button", { name: "상세검색" });
+
+    await user.click(trigger);
+    await user.click(trigger);
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("검색어 없이 검색하기를 누르면 조회하지 않고 팝업을 유지한다", async () => {

@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
-import { useOutsideClick } from "@/shared/hooks";
 import { Button, CloseIcon, IconButton, Select } from "@/shared/ui";
 
 import { DEFAULT_SEARCH_TARGET, SEARCH_TARGET_OPTIONS } from "../constants/search";
@@ -12,7 +11,6 @@ export function DetailSearchPopover({ current, onSearch, onClose }: DetailSearch
   const [target, setTarget] = useState(current?.target ?? DEFAULT_SEARCH_TARGET);
   const [keyword, setKeyword] = useState(current?.keyword ?? "");
   const inputRef = useRef<HTMLInputElement>(null);
-  const containerRef = useOutsideClick<HTMLDivElement>(onClose);
 
   useEffect(() => {
     inputRef.current?.focus();
@@ -32,7 +30,6 @@ export function DetailSearchPopover({ current, onSearch, onClose }: DetailSearch
 
   return (
     <div
-      ref={containerRef}
       role="dialog"
       aria-label="상세 검색"
       onKeyDown={(event) => {

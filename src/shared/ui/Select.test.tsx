@@ -53,6 +53,18 @@ describe("Select", () => {
     expect(onChange).toHaveBeenCalledWith("publisher");
   });
 
+  it("고를 다른 옵션이 없으면 눌러도 목록을 열지 않는다", async () => {
+    const user = userEvent.setup();
+    render(<Select label="검색 조건" options={[OPTIONS[0]]} value="title" onChange={vi.fn()} />);
+    const trigger = screen.getByRole("combobox", { name: "검색 조건" });
+
+    await user.click(trigger);
+    await user.keyboard("{ArrowDown}{Enter}");
+
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+  });
+
   it("Escape와 바깥 클릭으로 닫힌다", async () => {
     const { user, trigger } = setup();
 

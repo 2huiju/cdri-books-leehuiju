@@ -29,7 +29,7 @@ function safeLocalStorage(): StateStorage {
       try {
         window.localStorage.removeItem(name);
       } catch {
-        // 위와 동일
+        // 삭제 실패는 다음 저장 때 덮어써지므로 무시
       }
     },
   };

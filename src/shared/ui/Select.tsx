@@ -23,8 +23,10 @@ export function Select<Value extends string>({
   const [activeIndex, setActiveIndex] = useState(0);
   const containerRef = useOutsideClick<HTMLDivElement>(() => setOpen(false), open);
 
-  const selected = options.find((option) => option.value === value) ?? options[0];
+  const selected = options.find((option) => option.value === value);
   const candidates = options.filter((option) => option.value !== value);
+  // 고를 수 있는 다른 옵션이 없으면 목록을 열지 않음
+  const isOpen = open && candidates.length > 0;
 
   const openList = () => {
     setActiveIndex(0);
@@ -37,7 +39,7 @@ export function Select<Value extends string>({
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
-    if (!open) {
+    if (!isOpen) {
       if (event.key === "ArrowDown" || event.key === "ArrowUp") {
         event.preventDefault();
         openList();
@@ -77,24 +79,24 @@ export function Select<Value extends string>({
         role="combobox"
         aria-label={label}
         aria-haspopup="listbox"
-        aria-expanded={open}
-        aria-controls={listboxId}
-        aria-activedescendant={open ? `${listboxId}-${candidates[activeIndex].value}` : undefined}
-        onClick={() => (open ? setOpen(false) : openList())}
+        aria-expanded={isOpen}
+        aria-controls={isOpen ? listboxId : undefined}
+        aria-activedescendant={isOpen ? `${listboxId}-${candidates[activeIndex].value}` : undefined}
+        onClick={() => (isOpen ? setOpen(false) : openList())}
         onKeyDown={handleKeyDown}
         className="flex h-9 w-full items-center justify-between border-b border-divider pr-[5px] pl-2 text-body2 font-bold text-text-primary transition-colors duration-150 outline-none hover:border-text-subtitle focus-visible:border-primary"
       >
-        <span className="truncate">{selected.label}</span>
+        <span className="truncate">{selected?.label}</span>
         <ChevronDownIcon
           size={11}
           className={cn(
             "shrink-0 text-icon transition-transform duration-150",
-            open && "rotate-180",
+            isOpen && "rotate-180",
           )}
         />
       </button>
 
-      {open && (
+      {isOpen && (
         <ul
           id={listboxId}
           role="listbox"

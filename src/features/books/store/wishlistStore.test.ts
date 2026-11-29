@@ -40,4 +40,16 @@ describe("wishlistStore", () => {
     expect(useWishlistStore.getState().books).toEqual([second]);
     expect(useWishlistStore.getState().hasHydrated).toBe(true);
   });
+
+  it.each([
+    ["JSON이 깨진 값", "{not-json"],
+    ["books가 배열이 아닌 값", JSON.stringify({ state: { books: null }, version: 1 })],
+  ])("저장된 값이 %s이면 빈 목록으로 시작하고 복원 완료를 알린다", async (_, stored) => {
+    window.localStorage.setItem(WISHLIST_STORAGE_KEY, stored);
+
+    await useWishlistStore.persist.rehydrate();
+
+    expect(useWishlistStore.getState().books).toEqual([]);
+    expect(useWishlistStore.getState().hasHydrated).toBe(true);
+  });
 });
