@@ -67,6 +67,13 @@ export function SearchBox({ keyword, onSearch }: SearchBoxProps) {
         event.preventDefault();
         setActiveIndex((index) => (index <= 0 ? keywords.length - 1 : index - 1));
         break;
+      case "Delete":
+        // 방향키로 고른 기록을 키보드로 삭제. 삭제 버튼은 탭 순서에 없어 이 키가 대체 수단
+        if (!isHistoryVisible || activeIndex === NO_ACTIVE) return;
+        event.preventDefault();
+        removeHistory(keywords[activeIndex]);
+        setActiveIndex(Math.min(activeIndex, keywords.length - 2));
+        break;
       case "Escape":
         if (isHistoryVisible) {
           event.preventDefault();

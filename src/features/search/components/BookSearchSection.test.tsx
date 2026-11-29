@@ -193,6 +193,25 @@ describe("검색 기록", () => {
     expect(getMockUrl().searchParams.get("query")).toBe("무라카미 하루키");
   });
 
+  it("방향키로 고른 기록을 Delete 키로 지운다", async () => {
+    useSearchHistoryStore.setState({ keywords: ["노르웨이 숲", "무라카미 하루키"] });
+    const { user } = renderWithProviders(<BookSearchSection />);
+
+    await user.click(getSearchInput());
+    await user.keyboard("{ArrowDown}{Delete}");
+
+    expect(useSearchHistoryStore.getState().keywords).toEqual(["무라카미 하루키"]);
+    expect(screen.getByRole("option", { name: /무라카미 하루키/ })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+
+    await user.keyboard("{Delete}");
+
+    expect(useSearchHistoryStore.getState().keywords).toEqual([]);
+    expect(screen.queryByRole("listbox", { name: "최근 검색어" })).not.toBeInTheDocument();
+  });
+
   it("기록이 없으면 목록을 띄우지 않는다", async () => {
     const { user } = renderWithProviders(<BookSearchSection />);
 
