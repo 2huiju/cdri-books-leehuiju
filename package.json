@@ -32,6 +32,7 @@
     "@tailwindcss/turbopack": "4.3.3",
     "@tanstack/eslint-plugin-query": "^5.108.4",
     "@tanstack/react-query-devtools": "^5.108.4",
+    "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.13",
@@ -50,6 +51,7 @@
     "prettier-plugin-tailwindcss": "^0.8.1",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
+    "vite": "^8.4.0",
     "vitest": "^5.1.2"
   },
   "packageManager": "yarn@4.19.0",
