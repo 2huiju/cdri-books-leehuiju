@@ -144,6 +144,37 @@ describe("무한 스크롤", () => {
   });
 });
 
+describe("조회 상한", () => {
+  it("상한에 닿아 목록이 전체 건수보다 먼저 끝나면 이유를 안내한다", async () => {
+    server.use(
+      http.get(BOOKS_API_URL, () =>
+        HttpResponse.json({
+          ...createBookSearchPage(1),
+          page: 50,
+          isEnd: true,
+          totalCount: 340797,
+        }),
+      ),
+    );
+    const { user } = renderWithProviders(<BookSearchSection />);
+
+    await searchFor(user, "a");
+
+    expect(await screen.findByText(/최대 500건까지 볼 수 있습니다/)).toBeInTheDocument();
+    expect(screen.getByText("도서 검색 결과").parentElement).toHaveTextContent("총 340,797건");
+  });
+
+  it("결과를 끝까지 다 본 경우에는 안내하지 않는다", async () => {
+    server.use(http.get(BOOKS_API_URL, () => HttpResponse.json(createBookSearchPage(3))));
+    const { user } = renderWithProviders(<BookSearchSection />);
+
+    await searchFor(user, "a");
+    await screen.findByText("총", { exact: false });
+
+    expect(screen.queryByText(/최대 500건까지/)).not.toBeInTheDocument();
+  });
+});
+
 describe("검색 기록", () => {
   it("검색한 순서의 역순으로 쌓이고 localStorage에 저장된다", async () => {
     const { user } = renderWithProviders(<BookSearchSection />);

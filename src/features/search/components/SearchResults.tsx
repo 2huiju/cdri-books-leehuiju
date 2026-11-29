@@ -1,6 +1,13 @@
 "use client";
 
-import { BookList, BookListSkeleton, ResultCount, useBookSearch } from "@/features/books";
+import {
+  BookList,
+  BookListSkeleton,
+  MAX_RESULT_COUNT,
+  ResultCount,
+  useBookSearch,
+} from "@/features/books";
+import { formatNumber } from "@/shared/lib/format";
 import { Button, EmptyState, InfiniteScrollTrigger } from "@/shared/ui";
 
 import type { SearchResultsEmptyProps, SearchResultsProps } from "../types/components";
@@ -55,7 +62,7 @@ export function SearchResults({ params }: SearchResultsProps) {
     );
   }
 
-  const { books, totalCount } = data;
+  const { books, totalCount, isCapped } = data;
 
   if (books.length === 0) {
     return <SearchResultsEmpty message={EMPTY_MESSAGE} />;
@@ -81,6 +88,14 @@ export function SearchResults({ params }: SearchResultsProps) {
           isLoading={isFetchingNextPage}
           onLoadMore={fetchNextPage}
         />
+      )}
+
+      {/* 전체 건수보다 목록이 먼저 끝나는 이유를 알려 줌 */}
+      {isCapped && (
+        <p className="mt-8 text-center text-body2 text-text-secondary">
+          검색 결과는 최대 {formatNumber(MAX_RESULT_COUNT)}건까지 볼 수 있습니다. 검색어를 더
+          구체적으로 입력해 보세요.
+        </p>
       )}
     </>
   );

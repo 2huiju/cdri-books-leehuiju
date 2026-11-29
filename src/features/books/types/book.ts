@@ -37,5 +37,8 @@ export interface BookSearchPage {
 
 export interface BookSearchResult {
   books: Book[];
+  /** 검색된 전체 건수. 조회 상한 때문에 불러올 수 있는 건수보다 클 수 있음 */
   totalCount: number;
+  /** 조회 상한에 닿아 결과가 남았는데도 더 불러올 수 없는 상태 */
+  isCapped: boolean;
 }

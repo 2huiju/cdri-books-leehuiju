@@ -1,7 +1,7 @@
 import { infiniteQueryOptions } from "@tanstack/react-query";
 
-import type { BookSearchParams, BookSearchResult } from "../types/book";
-import { dedupeBooks } from "../utils/dedupeBooks";
+import type { BookSearchParams } from "../types/book";
+import { toBookSearchResult } from "../utils/toBookSearchResult";
 import { fetchBooks } from "./fetchBooks";
 
 export const bookQueries = {
@@ -12,9 +12,6 @@ export const bookQueries = {
       queryFn: ({ pageParam, signal }) => fetchBooks({ query, target }, pageParam, signal),
       initialPageParam: 1,
       getNextPageParam: (lastPage) => (lastPage.isEnd ? undefined : lastPage.page + 1),
-      select: (data): BookSearchResult => ({
-        books: dedupeBooks(data.pages.flatMap((page) => page.books)),
-        totalCount: data.pages[0]?.totalCount ?? 0,
-      }),
+      select: (data) => toBookSearchResult(data.pages),
     }),
 };
