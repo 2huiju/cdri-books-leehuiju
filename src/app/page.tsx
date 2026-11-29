@@ -1,13 +1,13 @@
 import { Suspense } from "react";
 
-import { BookSearchSection } from "@/features/search";
+import { BookSearchSection, BookSearchSectionFallback } from "@/features/search";
 import { PageContainer } from "@/shared/layout";
 
 export default function SearchPage() {
   return (
     <PageContainer>
-      {/* 검색 조건을 URL에서 읽는 영역만 요청 시점에 그리고 나머지는 정적 셸로 제공 */}
-      <Suspense fallback={null}>
+      {/* URL의 검색 조건은 요청 시점에만 알 수 있어, 그 전까지는 같은 모양의 정적 틀을 먼저 내보냄 */}
+      <Suspense fallback={<BookSearchSectionFallback />}>
         <BookSearchSection />
       </Suspense>
     </PageContainer>
