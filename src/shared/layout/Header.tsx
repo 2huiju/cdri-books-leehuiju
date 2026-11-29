@@ -11,7 +11,7 @@ export function Header() {
 
   return (
     <header className="bg-white">
-      <div className="mx-auto flex h-14 max-w-[1600px] items-center justify-between px-4 min-[1648px]:px-0 sm:h-20 sm:px-6 lg:justify-start">
+      <div className="mx-auto flex h-14 max-w-[1648px] items-center justify-between px-4 sm:h-20 sm:px-6 lg:justify-start">
         <Link
           href={ROUTES.search}
           className="shrink-0 rounded text-lg leading-8 font-bold text-text-primary focus-ring sm:text-title1"
