@@ -4,8 +4,6 @@ import nextTs from "eslint-config-next/typescript";
 import pluginQuery from "@tanstack/eslint-plugin-query";
 import prettier from "eslint-config-prettier/flat";
 
-const FEATURES = ["books", "search", "wishlist"];
-
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -31,16 +29,16 @@ const eslintConfig = defineConfig([
     },
   },
   {
-    // feature 내부 구현은 index.ts 공개 API로만 노출
-    files: ["src/app/**"],
+    // feature 내부 구현은 index.ts 공개 API로만 노출. feature끼리도 같은 규칙
+    files: ["src/app/**", "src/features/**"],
     rules: {
       "no-restricted-imports": [
         "error",
         {
           patterns: [
             {
-              group: FEATURES.map((name) => `@/features/${name}/*`),
-              message: "feature는 index.ts로 공개한 것만 참조",
+              group: ["@/features/*/*", "!@/features/*/server"],
+              message: "feature는 index.ts(서버 전용은 server.ts)로 공개한 것만 참조",
             },
           ],
         },
