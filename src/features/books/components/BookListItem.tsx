@@ -77,7 +77,10 @@ function BookListItemComponent({ book, priority = false }: BookListItemProps) {
 
   if (!expanded) {
     return (
-      <li className="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-3 border-b border-divider px-1 py-4 transition-colors duration-150 hover:bg-light-gray/40 md:flex md:h-[100px] md:gap-0 md:py-0 md:pr-4 md:pl-12">
+      <li
+        // 화면 밖 행은 렌더링을 건너뛰어 무한 스크롤로 행이 늘어도 스크롤 비용을 일정하게 유지
+        className="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-3 border-b border-divider px-1 py-4 transition-colors duration-150 [contain-intrinsic-size:auto_152px] [content-visibility:auto] hover:bg-light-gray/40 md:flex md:h-[100px] md:gap-0 md:py-0 md:pr-4 md:pl-12 md:[contain-intrinsic-size:auto_100px]"
+      >
         <BookCover book={book} size="sm" priority={priority}>
           <LikeButton book={book} size={16} className="absolute top-0 right-0" />
         </BookCover>
