@@ -1,26 +1,122 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/* Figma「Style」프레임의 Palette·Text·Typography 토큰 */
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-black: #222222;
+  --color-transparent: transparent;
+  --color-current: currentColor;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --color-primary: #4880ee;
+  --color-primary-hover: #3b71dc;
+  --color-primary-active: #2f62c9;
+  --color-red: #e84118;
+  --color-gray: #dadada;
+  --color-light-gray: #f2f4f6;
+  --color-light-gray-hover: #e8ebef;
+  --color-divider: #d2d6da;
+  --color-icon: #b1b8c0;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  --color-text-title: #1a1e27;
+  --color-text-primary: #353c49;
+  --color-text-secondary: #6d7582;
+  --color-text-subtitle: #8d94a0;
+
+  --font-sans: var(--font-noto-sans-kr), "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+
+  --text-title1: 1.5rem;
+  --text-title1--line-height: 2rem;
+  --text-title1--font-weight: 700;
+  --text-title2: 1.375rem;
+  --text-title2--line-height: 2rem;
+  --text-title2--font-weight: 700;
+  --text-title3: 1.125rem;
+  --text-title3--line-height: 1.625rem;
+  --text-title3--font-weight: 700;
+  --text-body1: 1.25rem;
+  --text-body1--line-height: 2rem;
+  --text-body1--font-weight: 500;
+  --text-body2: 0.875rem;
+  --text-body2--line-height: 1.375rem;
+  --text-body2--font-weight: 500;
+  --text-caption: 1rem;
+  --text-caption--line-height: 1.5rem;
+  --text-caption--font-weight: 500;
+  --text-small: 0.625rem;
+  --text-small--line-height: 1rem;
+  --text-small--font-weight: 500;
+
+  --shadow-popover: 0 4px 14px 6px rgb(151 151 151 / 0.15);
+  --shadow-dropdown: 0 0 4px 0 rgb(0 0 0 / 0.25);
+
+  --container-content: 60rem;
+
+  --animate-fade-in: fade-in 160ms ease-out;
+  --animate-pop-in: pop-in 140ms ease-out;
+  --animate-heart-pop: heart-pop 260ms ease-out;
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes pop-in {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+  @keyframes heart-pop {
+    40% {
+      transform: scale(1.25);
+    }
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer base {
+  html {
+    scrollbar-gutter: stable;
+  }
+
+  body {
+    background-color: var(--color-white);
+    color: var(--color-text-primary);
+    font-family: var(--font-sans);
+    word-break: keep-all;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  button,
+  [role="button"],
+  [role="option"] {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  input[type="search"]::-webkit-search-cancel-button {
+    display: none;
+  }
+}
+
+@utility focus-ring {
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  &:focus-visible {
+    outline-color: var(--color-primary);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
