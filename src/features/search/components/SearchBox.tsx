@@ -107,6 +107,7 @@ export function SearchBox({ keyword, onSearch }: SearchBoxProps) {
             onChange={(event) => {
               setValue(event.target.value);
               setActiveIndex(NO_ACTIVE);
+              setIsOpen(true);
             }}
             onFocus={() => setIsOpen(true)}
             onClick={() => setIsOpen(true)}
