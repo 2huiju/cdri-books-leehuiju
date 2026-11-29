@@ -1,12 +1,12 @@
 import type { NextConfig } from "next";
 
+import { THUMBNAIL_HOST } from "./src/features/books/constants/image";
+
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   images: {
-    remotePatterns: [
-      { protocol: "https", hostname: "search1.kakaocdn.net", pathname: "/thumb/**" },
-    ],
+    remotePatterns: [{ protocol: "https", hostname: THUMBNAIL_HOST, pathname: "/thumb/**" }],
   },
   turbopack: {
     rules: {

@@ -3,6 +3,7 @@ import Image from "next/image";
 import { cn } from "@/shared/lib/cn";
 
 import type { BookCoverProps } from "../types/components";
+import { isOptimizableThumbnail } from "../utils/thumbnail";
 
 const SIZE = {
   sm: { box: "h-[68px] w-12", width: 48, height: 68, sizes: "48px" },
@@ -27,6 +28,8 @@ export function BookCover({ book, size, priority = false, className, children }:
           height={height}
           sizes={sizes}
           priority={priority}
+          // 허용 목록 밖 호스트의 표지가 내려와도 화면이 깨지지 않도록 원본 주소로 표시
+          unoptimized={!isOptimizableThumbnail(book.thumbnail)}
           className="size-full object-cover"
         />
       ) : (
