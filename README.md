@@ -1,36 +1,231 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# CERTICOS BOOKS
 
-## Getting Started
+CDRI 프론트엔드 사전과제입니다. 카카오 「다음 검색 - 책」 API로 도서를 검색하고, 마음에 드는 책을 찜해 두는 웹 서비스를 [Figma 시안](https://www.figma.com/file/VHM0w7IBWLaaCJp0l9Mkff/30COS-Books)에 맞춰 구현했습니다.
 
-First, run the development server:
+| 도서 검색 (데스크톱)                       | 모바일                                                             |
+| ------------------------------------------ | ------------------------------------------------------------------ |
+| ![도서 검색 화면](docs/search-desktop.png) | <img src="docs/search-mobile.png" alt="모바일 화면" width="260" /> |
+
+| 검색 기록                             | 상세 검색                                 |
+| ------------------------------------- | ----------------------------------------- |
+| ![검색 기록](docs/search-history.png) | ![상세 검색 팝업](docs/search-detail.png) |
+
+**목차**: [프로젝트 개요](#프로젝트-개요) · [실행 방법 및 환경 설정](#실행-방법-및-환경-설정) · [폴더 구조 및 주요 코드 설명](#폴더-구조-및-주요-코드-설명) · [라이브러리 선택 이유](#라이브러리-선택-이유) · [강조하고 싶은 기능](#강조하고-싶은-기능) · [테스트](#테스트) · [AI 도구 사용](#ai-도구-사용)
+
+## 프로젝트 개요
+
+화면은 「도서 검색」과 「내가 찜한 책」 두 개입니다. 시안에 글로 적힌 요구사항과 구현을 나란히 정리했습니다.
+
+| 시안의 요구사항                                                                              | 구현                                                                                                                     | 코드                                                                                    |
+| -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| 검색어 입력 후 Enter로 검색, 페이지당 10개, 무한 스크롤                                      | `useInfiniteQuery`로 10건씩 받고, 목록 끝의 감시 지점이 화면에 가까워지면 다음 페이지를 요청합니다                       | `features/books/api/bookQueries.ts`, `shared/ui/InfiniteScrollTrigger.tsx`              |
+| 검색 기록 최대 8개, 넘치면 오래된 순으로 삭제, 브라우저 재시작 후에도 유지                   | Zustand persist로 localStorage에 저장합니다. 같은 검색어는 중복 없이 맨 앞으로 올립니다                                  | `features/search/utils/searchHistory.ts`, `features/search/store/searchHistoryStore.ts` |
+| 검색 기록 노출, 개별 삭제                                                                    | 입력창에 포커스하면 입력창이 아래로 늘어나며 기록이 보입니다. 누르면 재검색, X는 그 기록만 지웁니다                      | `features/search/components/SearchBox.tsx`                                              |
+| 상세검색 버튼 아래에 팝업, 조건 클릭 시 셀렉트 옵션 노출, 검색하기를 누르면 팝업을 닫고 검색 | 제목·저자명·출판사를 카카오 API의 `target`(title·person·publisher)에 연결했습니다                                        | `features/search/components/DetailSearchPopover.tsx`, `shared/ui/Select.tsx`            |
+| 전체 검색과 상세 검색은 동시에 진행 불가, 한쪽으로 검색하면 다른 쪽은 초기화                 | 검색 조건을 URL 쿼리 한 곳에만 둡니다. `target`이 있으면 상세 검색, 없으면 전체 검색이라 두 조건이 같이 걸릴 수 없습니다 | `features/search/hooks/useBookSearchParams.ts`, `BookSearchSection.tsx`                 |
+| 상세보기 클릭 시 아코디언                                                                    | 행 단위로 펼치고 접습니다. `aria-expanded`를 주고, 펼친 뒤에도 키보드 포커스가 버튼에 남습니다                           | `features/books/components/BookListItem.tsx`                                            |
+| 할인가가 없으면 미노출                                                                       | 판매가가 없거나(-1) 정가 이상이면 서버에서 `salePrice: null`로 바꿔 내려주고, 화면은 원가 한 줄만 그립니다               | `features/books/utils/mapKakaoBook.ts`, `BookPrice.tsx`                                 |
+| 구매하기 클릭 시 새 탭으로 도서 상세 페이지 이동                                             | 카카오가 준 상세 URL을 `target="_blank"` + `rel="noopener noreferrer"` 링크로 엽니다                                     | `BookListItem.tsx`                                                                      |
+| 하트 클릭 시 찜하기 토글, 누른 시점의 데이터 보관, 브라우저 재시작 후에도 유지               | 도서 정보를 통째로 localStorage에 저장합니다. 찜 화면은 API를 다시 부르지 않고 저장해 둔 정보로 그립니다                 | `features/books/store/wishlistStore.ts`                                                 |
+| 초기 화면, 검색 결과 없음, 찜한 책 없음                                                      | 같은 `EmptyState` 컴포넌트에 문구만 바꿔 씁니다                                                                          | `shared/ui/EmptyState.tsx`                                                              |
+
+시안에 없어서 직접 정한 부분은 다음과 같습니다.
+
+- **반응형**: 시안은 1920px 한 장이라, 본문 폭 960px을 기준으로 태블릿(768px~)과 모바일 배치를 따로 잡았습니다. 모바일에서는 행의 버튼이 아래 줄로 내려가고 상세 검색 팝업이 검색 줄 전체 폭을 씁니다.
+- **인터랙션**: 버튼 hover·active·focus 색, 내비게이션 밑줄 전환, 팝업과 아코디언의 짧은 등장 효과, 찜할 때 하트가 살짝 커지는 효과를 넣었습니다. `prefers-reduced-motion`을 켠 사용자에게는 움직임을 끕니다.
+- **로딩과 오류**: 첫 조회와 다음 페이지 조회 중에는 실제 행과 같은 높이의 스켈레톤을 보여 줍니다. 요청이 실패하면 서버가 준 메시지와 「다시 시도」 버튼을 보여 줍니다.
+- **목록의 가격**: 할인가가 있으면 할인가, 없으면 정가를 보여 줍니다.
+- **찜 목록**: 최근에 찜한 책이 위로 오고, 시안처럼 10개씩 끊어서 보여 줍니다.
+
+## 실행 방법 및 환경 설정
+
+Node.js 22(20.9 이상)에서 작업했습니다. 패키지 매니저는 Yarn Berry(4.19)이고 실행 파일을 저장소에 넣어 두어서(`.yarn/releases`), 전역 yarn이 1.x여도 따로 설정할 것 없이 같은 버전으로 동작합니다.
+
+### 1. API 키 설정
+
+[카카오 디벨로퍼스](https://developers.kakao.com/docs/ko/app-setting/app#rest-api-key)에서 발급받은 REST API 키를 프로젝트 루트의 `.env`에 넣습니다.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.example .env
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+```dotenv
+KAKAO_REST_API_KEY=발급받은_REST_API_키
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+`.env`는 `.gitignore`에 들어 있어 커밋되지 않습니다. 키는 서버(Route Handler)에서만 읽기 때문에 `NEXT_PUBLIC_` 접두사가 없습니다.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### 2. 설치와 실행
 
-## Learn More
+```bash
+yarn install
+yarn dev          # http://localhost:3000
+```
 
-To learn more about Next.js, take a look at the following resources:
+프로덕션 빌드로 확인하려면 `yarn build && yarn start`를 실행합니다.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### 3. 명령어
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| 명령                        | 하는 일                                                         |
+| --------------------------- | --------------------------------------------------------------- |
+| `yarn dev`                  | 개발 서버                                                       |
+| `yarn build` / `yarn start` | 프로덕션 빌드와 실행                                            |
+| `yarn test`                 | 단위·통합 테스트 (Vitest)                                       |
+| `yarn e2e`                  | E2E 테스트 (Playwright). 빌드한 뒤 서버를 알아서 띄웁니다       |
+| `yarn verify`               | 타입 검사 + ESLint + Prettier 검사 + 단위·통합 테스트를 한 번에 |
 
-## Deploy on Vercel
+E2E를 처음 돌릴 때는 브라우저를 먼저 받아야 합니다.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+yarn playwright install chromium
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+테스트는 API 응답을 고정 데이터로 대신하므로 API 키 없이도 돌아갑니다.
+
+## 폴더 구조 및 주요 코드 설명
+
+```
+src
+├── app/                      라우트와 화면 조립
+│   ├── api/books/route.ts    카카오 책 검색 프록시 (API 키는 여기서만 사용)
+│   ├── page.tsx              도서 검색
+│   ├── wishlist/page.tsx     내가 찜한 책
+│   ├── providers.tsx         QueryClient, 저장된 스토어 복원
+│   └── globals.css           디자인 토큰 (@theme)
+├── features/                 도메인 단위
+│   ├── books/                도서 조회, 목록 UI, 찜 스토어
+│   ├── search/               검색창, 검색 기록, 상세 검색, 검색 결과
+│   └── wishlist/             찜 목록 화면
+├── shared/                   도메인을 모르는 공통 계층
+│   ├── ui/                   Button, Select, EmptyState, Skeleton, 아이콘 등
+│   ├── layout/               Header, PageContainer
+│   ├── hooks/                useOutsideClick, useIntersectionObserver
+│   ├── lib/                  cn, http(ApiError), queryClient, persist 저장소
+│   └── types/
+└── test/                     테스트 설정, 대역, 픽스처
+e2e/                          Playwright 시나리오
+```
+
+feature 안은 `api · components · hooks · store · types · utils · constants`로 나눴습니다.
+
+### 의존 방향
+
+`app → features → shared` 한쪽으로만 참조합니다. feature끼리는 `search → books`, `wishlist → books`만 있습니다. 찜 버튼이 도서 행 안에 있어서 찜 스토어는 `books`에 두었고, `wishlist`는 찜 화면만 담당합니다.
+
+feature 바깥에서는 `@/features/books`처럼 `index.ts`가 내보낸 것만 쓸 수 있습니다. 이 규칙들은 ESLint `no-restricted-imports`로 걸어 두어서(`eslint.config.mjs`), 어기면 커밋 단계에서 막힙니다. 서버에서만 쓰는 코드는 `server.ts`로 따로 내보내 클라이언트 번들에 섞이지 않게 했습니다.
+
+### 상태를 두는 곳
+
+상태의 성격에 따라 저장 위치를 나눴고, 같은 값을 두 곳에 두지 않았습니다.
+
+| 상태                               | 위치                           | 이유                                                                 |
+| ---------------------------------- | ------------------------------ | -------------------------------------------------------------------- |
+| 검색 결과                          | TanStack Query 캐시            | 서버에서 온 데이터라 캐시·재시도·페이지 누적을 라이브러리에 맡깁니다 |
+| 검색어, 상세 검색 조건             | URL 쿼리 (`?query=…&target=…`) | 새로고침, 뒤로 가기, 링크 공유에서 같은 결과가 나옵니다              |
+| 찜 목록, 검색 기록                 | Zustand + localStorage         | 브라우저를 껐다 켜도 남아야 하고, 여러 화면이 같이 봅니다            |
+| 입력 중인 글자, 팝업 열림, 행 펼침 | 컴포넌트 `useState`            | 그 컴포넌트 밖에서는 알 필요가 없습니다                              |
+
+### API 연동 흐름
+
+```
+브라우저 ── GET /api/books?query=&target=&page= ──▶ Route Handler ── KakaoAK 키 ──▶ dapi.kakao.com/v3/search/book
+        ◀── { books, totalCount, page, isEnd } ────              ◀── { meta, documents } ──
+```
+
+1. `app/api/books/route.ts`가 요청을 받아 `parseSearchRequest`로 검색어·조건·페이지를 검증합니다. 잘못된 값은 카카오를 부르지 않고 400으로 돌려보냅니다.
+2. `kakaoBookClient.ts`가 카카오 API를 호출하고 `mapKakaoBook`으로 응답을 화면용 타입 `Book`으로 바꿉니다. `sale_price` 같은 원본 필드 이름과 "판매가 -1은 할인 없음" 같은 규칙이 이 지점에서 정리되므로, 컴포넌트는 `salePrice`가 `null`인지만 보면 됩니다.
+3. 클라이언트에서는 `bookQueries.search()`가 queryKey·요청 함수·다음 페이지 계산·중복 제거를 `infiniteQueryOptions` 하나로 묶습니다. 컴포넌트는 `useBookSearch(params)`만 호출합니다.
+
+카카오 API의 오류는 사용자에게 보여 줄 문장으로 바꿉니다. 키가 잘못된 경우(401)는 서버 설정 문제라 500으로, 호출 한도 초과(429)는 그대로 429로 내려주고, 클라이언트는 4xx 오류를 재시도하지 않습니다.
+
+### 디자인 시스템과 공통 컴포넌트
+
+Figma 「Style」 프레임의 색과 타이포그래피를 `globals.css`의 `@theme` 토큰으로 옮겼습니다. 그래서 `text-title2`, `bg-primary`, `text-text-subtitle`처럼 시안의 스타일 이름이 그대로 클래스가 됩니다. Tailwind 기본 색상표는 비워서 토큰에 없는 색을 쓸 수 없게 했습니다.
+
+| 컴포넌트                            | 설명                                                                                                                                         |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Button` / `LinkButton`             | `variant`(primary·secondary·outline)와 `size`(lg·md·sm) 조합. 구매하기는 새 탭 이동이 본질이라 같은 모양의 링크(`LinkButton`)로 만들었습니다 |
+| `Select`                            | 시안의 밑줄형 셀렉트. 선택된 값은 트리거에만 두고 목록에는 나머지만 보여 줍니다. 방향키·Enter·Escape로 조작됩니다                            |
+| `IconButton`                        | 아이콘만 있는 버튼. 타입에서 `aria-label`을 필수로 받습니다                                                                                  |
+| `EmptyState`                        | 초기 화면, 결과 없음, 찜 없음, 오류, 404에 공통으로 씁니다                                                                                   |
+| `Skeleton`, `InfiniteScrollTrigger` | 로딩 자리 표시, 목록 끝 감시                                                                                                                 |
+| 아이콘                              | 시안의 벡터 경로를 그대로 옮긴 SVG 컴포넌트. 색은 `currentColor`로 받습니다                                                                  |
+
+도서 목록(`BookList`, `BookListItem`)과 건수 표시(`ResultCount`)는 검색 화면과 찜 화면이 같은 컴포넌트를 씁니다.
+
+## 라이브러리 선택 이유
+
+필수 스택(React, TypeScript, React Query)에 CDRI에서 쓰는 기술을 맞췄습니다.
+
+| 라이브러리                                       | 선택 이유                                                                                                                                                                                                         |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Next.js 16 (App Router)                          | API 키를 서버에 두려면 서버 코드가 필요했습니다. Route Handler로 프록시를 두면 별도 서버 없이 한 프로젝트에서 해결됩니다. 검색 조건을 URL에서 읽는 영역만 요청 시점에 그리고 나머지 화면 틀은 정적으로 내보냅니다 |
+| TanStack Query v5                                | 무한 스크롤에 필요한 페이지 누적, 캐시, 재시도, 요청 취소를 `useInfiniteQuery`가 처리합니다. 같은 검색어로 돌아오면 5분 동안은 캐시로 바로 보여 줍니다                                                            |
+| Zustand                                          | 찜 목록과 검색 기록은 localStorage에 남아야 해서 persist 미들웨어가 있는 Zustand를 썼습니다. selector로 필요한 값만 구독할 수 있어, 책 한 권의 찜 상태가 바뀌어도 다른 행은 다시 그리지 않습니다                  |
+| Tailwind CSS v4                                  | CSS 변수 기반 `@theme`으로 시안의 토큰을 한 파일에 선언하고 유틸리티 클래스로 바로 쓸 수 있습니다. 반응형 분기와 hover·focus 상태를 마크업 옆에서 읽을 수 있는 점도 좋았습니다                                    |
+| clsx, tailwind-merge                             | 조건부 클래스 조합과, 공통 컴포넌트에 넘긴 `className`이 기본 클래스를 제대로 덮어쓰게 하는 데 씁니다 (`cn`)                                                                                                      |
+| Vitest, Testing Library, MSW                     | Jest와 비교해 ESM·TypeScript 설정이 따로 필요 없고 실행이 빨라 Vitest를 골랐습니다. 네트워크는 MSW로 대신해 `fetch` 구현을 건드리지 않고 통합 테스트를 씁니다                                                     |
+| Playwright                                       | 실제 브라우저에서 무한 스크롤, 새 탭, 새로고침 뒤 localStorage 유지를 확인합니다. 데스크톱과 모바일 뷰포트 두 가지로 돌립니다                                                                                     |
+| ESLint, Prettier, husky, lint-staged, commitlint | 커밋 전에 린트·포맷, 커밋 메시지 규칙을 검사합니다. Tailwind 클래스 순서도 Prettier 플러그인이 정렬합니다                                                                                                         |
+
+UI 컴포넌트 라이브러리는 쓰지 않았습니다. 시안의 셀렉트와 검색 기록 목록이 기성 컴포넌트와 모양이 달라, 덮어쓰는 것보다 필요한 만큼 직접 만드는 쪽이 코드가 적었습니다.
+
+## 강조하고 싶은 기능
+
+### 1. API 키가 브라우저로 나가지 않는 구조
+
+`.env`를 `.gitignore`에 넣는 것만으로는 저장소에서만 가려집니다. 브라우저에서 카카오 API를 직접 부르면 키가 빌드 결과물과 네트워크 탭에 그대로 보입니다. 그래서 브라우저는 `/api/books`만 호출하고, 키는 서버의 Route Handler에서만 읽게 했습니다. 응답도 화면에 필요한 필드만 골라 내려줍니다. Route Handler 테스트에 "응답에 키와 카카오 원본 필드가 없는지"를 넣어 두었습니다.
+
+### 2. 검색 조건을 URL로 관리
+
+검색어와 상세 검색 조건을 컴포넌트 상태가 아니라 URL 쿼리에 둡니다.
+
+- 검색 결과 화면에서 새로고침해도 같은 결과가 나오고, 주소를 복사해 다른 사람에게 보낼 수 있습니다.
+- 브라우저의 뒤로 가기가 "이전 검색"으로 동작합니다.
+- "전체 검색과 상세 검색은 동시에 진행 불가" 규칙이 별도의 초기화 코드 없이 지켜집니다. `target`이 붙어 있으면 상세 검색이고, 전체 검색은 `target` 없이 URL을 새로 쓰기 때문입니다. 입력창은 URL에서 값을 받아 그리므로 한쪽으로 검색하면 다른 쪽 입력이 비워집니다.
+
+### 3. 새로고침과 여러 탭에서도 어긋나지 않는 찜·검색 기록
+
+- localStorage 값은 서버에서 그릴 때 알 수 없어서, 그대로 쓰면 서버가 그린 화면과 브라우저의 첫 화면이 달라집니다. 스토어 복원을 마운트 뒤로 미루고(`skipHydration`), 찜 화면은 복원이 끝나기 전에는 "찜한 책이 없습니다" 대신 스켈레톤을 보여 줍니다.
+- 다른 탭에서 찜하거나 검색하면 `storage` 이벤트를 받아 현재 탭의 목록도 바로 바뀝니다 (`app/providers.tsx`).
+- 사파리 비공개 모드처럼 저장소 접근이 막힌 환경에서도 화면이 깨지지 않도록 저장소 접근을 감쌌습니다 (`shared/lib/createPersistStorage.ts`).
+
+### 4. 성능
+
+- **필요한 행만 다시 그리기**: 각 행은 `useIsWished(book.id)`로 자기 책의 찜 여부만 구독하고 `memo`로 감쌌습니다. 하트를 눌러도, 다음 페이지가 붙어도 기존 행은 다시 그리지 않습니다. 이 동작은 행 렌더 횟수를 세는 테스트(`BookList.test.tsx`)로 고정해 두었습니다.
+- **화면 밖 행 건너뛰기**: 무한 스크롤로 행이 계속 쌓이므로 행에 `content-visibility: auto`를 주어 화면 밖 행의 레이아웃·페인트를 생략합니다. `contain-intrinsic-size`로 높이를 알려 주어 스크롤 막대가 흔들리지 않습니다.
+- **요청 줄이기**: 검색 결과는 5분간 캐시하고, 검색어를 바꾸면 진행 중이던 요청은 `AbortSignal`로 취소합니다. 다시 시도해도 결과가 같은 4xx 오류는 재시도하지 않습니다. 감시 지점은 화면 400px 전에서 다음 페이지를 미리 요청합니다.
+- **이미지**: 표지는 `next/image`로 크기를 지정해 내려받고, 첫 화면에 보이는 5개만 우선 로딩합니다. 나머지는 스크롤에 맞춰 불러옵니다.
+- **레이아웃 이동 방지**: 스켈레톤을 실제 행과 같은 높이·배치로 만들었고, 스크롤 막대 자리를 미리 잡아(`scrollbar-gutter`) 결과가 뜰 때 화면이 옆으로 밀리지 않습니다. 검색 기록 목록은 결과를 밀어내지 않고 위에 겹쳐 뜹니다.
+- **중복 제거**: 카카오 검색은 페이지 경계에서 같은 책을 다시 내려줄 때가 있어, 누적 결과에서 같은 책을 한 번만 남깁니다 (`dedupeBooks`).
+
+### 5. 키보드와 스크린 리더
+
+- 검색 기록은 방향키로 고르고 Enter로 검색, Escape로 닫습니다. 한글 조합 중에 누른 방향키로 기록이 잘못 선택되지 않게 했습니다.
+- 상세 검색 팝업은 열리면 입력창으로, 닫히면 상세검색 버튼으로 포커스가 돌아옵니다.
+- 직접 만든 셀렉트와 검색 기록 목록에 `combobox`·`listbox`·`option` 역할과 `aria-expanded`·`aria-activedescendant`를 넣었습니다.
+- 찜 버튼은 "노르웨이의 숲 찜하기 / 찜 해제"처럼 책 이름을 포함한 이름과 `aria-pressed`를 가집니다.
+- 모든 버튼과 링크에 키보드 포커스 표시가 있습니다.
+
+### 6. 시안과의 정합
+
+시안의 값을 눈대중으로 맞추지 않고 그대로 옮겼습니다. 본문 폭 960px, 목록 행 100px, 펼친 행 344px, 버튼 115×48px, 팝업 360×160px과 그림자 값까지 시안과 같고, 아이콘은 시안의 벡터 경로를 그대로 썼습니다. 구현한 화면에서 각 요소의 좌표를 재서 시안의 좌표와 비교하는 방식으로 확인했습니다.
+
+## 테스트
+
+| 종류 | 도구                  | 개수                  | 범위                                                                                            |
+| ---- | --------------------- | --------------------- | ----------------------------------------------------------------------------------------------- |
+| 단위 | Vitest                | 30                    | 가격 표시, 카카오 응답 변환, 중복 제거, 요청 검증, 검색 기록 규칙, 스토어 저장·복원             |
+| 서버 | Vitest + MSW          | 13                    | 카카오 클라이언트(헤더·쿼리·오류 변환), Route Handler                                           |
+| 통합 | Testing Library + MSW | 34                    | 검색, 무한 스크롤, 검색 기록, 상세 검색, 아코디언, 할인가 미노출, 찜, 공통 Select, 행 렌더 범위 |
+| E2E  | Playwright            | 7 시나리오 × 2 뷰포트 | 검색부터 찜까지의 흐름, 새 탭 구매, 새로고침 뒤 유지, 뒤로 가기 복원                            |
+
+통합 테스트는 구현 세부가 아니라 사용자가 보는 결과를 확인합니다. 예를 들어 "상세 검색 중에 전체 검색을 하면 상세 조건이 초기화된다"는 요구사항은, 실제로 입력하고 Enter를 누른 뒤 URL과 팝업의 값이 어떻게 바뀌었는지로 검증합니다.
+
+## AI 도구 사용
+
+구현에 Claude Code를 사용했습니다. 결과물을 그대로 받아 쓰지 않도록 다음 방식으로 작업했습니다.
+
+- 프로젝트 규칙을 `CLAUDE.md`에 먼저 적었습니다. 폴더 구조와 의존 방향, 타입 선언 위치, 상태를 두는 곳, 커밋 규칙이 들어 있습니다.
+- 사람이 놓치기 쉬운 규칙은 문서가 아니라 도구로 강제했습니다. 의존 방향은 ESLint, 포맷과 커밋 메시지는 husky 훅, 동작은 테스트가 잡습니다. `.claude/settings.json`에서 `.env` 읽기와 훅을 건너뛰는 커밋을 막아 두었습니다.
+- 화면은 시안의 좌표와 실제 렌더 결과를 수치로 비교하면서 맞췄습니다.
